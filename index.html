@@ -172,7 +172,7 @@ dialog .in{padding:4px 16px 16px;overflow:auto;max-height:calc(90vh - 60px)}
 </main>
 
 <style>
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--g);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--g);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;color:#e7f1ea;text-decoration:none;font-size:11px;font-weight:700;padding:4px 0;border-radius:10px;min-height:56px;justify-content:center}
 nav.tabs img{width:30px;height:30px}
 nav.tabs a[aria-current]{background:rgba(255,255,255,.14);color:#fff}
@@ -184,7 +184,8 @@ nav.tabs a[aria-current] .dot{background:var(--r)}
  <a href="#appts"><img src="icons/myappointments-w.png" alt="">Fixtures<i class="dot"></i></a>
  <a href="#play"><img src="icons/stateofplay-w.png" alt="">Play<i class="dot"></i></a>
  <a href="#clock"><img src="icons/stoptheclock-w.png" alt="">Clock<i class="dot"></i></a>
- <a href="#law"><img src="icons/lawcheck-w.png" alt="">LawCheck<i class="dot"></i></a>
+ <!-- LawCheck hidden for now: set LAWCHECK=true and restore this tab and the 6-column grid
+ <a href="#law"><img src="icons/lawcheck-w.png" alt="">LawCheck<i class="dot"></i></a> -->
  <a href="#alerts"><img src="icons/alerts-w.png" alt="">Alerts<i class="dot"></i></a>
  <a href="#report"><img src="icons/matchreport-w.png" alt="">Report<i class="dot"></i></a>
 </nav>
@@ -531,7 +532,7 @@ function renderReport(){
  h+='<label for="r_res">Result</label><input id="r_res" value="'+esc(R.res||'')+'" placeholder="e.g. Home won by 4 wickets">';
  h+='<div class="row"><div><label for="r_pitch">Pitch mark (1–'+sc+')</label><select id="r_pitch">'+opts(R.pitch,sc)+'</select></div><div><label for="r_sh">Spirit: home (1–5)</label><select id="r_sh">'+opts(R.sh,5)+'</select></div><div><label for="r_sa">Spirit: away (1–5)</label><select id="r_sa">'+opts(R.sa,5)+'</select></div></div>';
  h+='<label for="r_co">Co-umpire</label><input id="r_co" value="'+esc(R.co||'')+'">';
- h+='<h3>Incidents logged</h3>'+(M.inc.length?M.inc.map((x,k)=>'<div class="sw"><span>'+clock(x.t)+' · over '+x.ov+' · '+esc(x.title)+(x.lv?' <span class="tag" style="background:#fde3e3">'+esc(x.lv)+'</span>':'')+'<div class="mute" style="font-weight:400">'+esc(x.law)+(x.note?' · “'+esc(x.note)+'”':'')+'</div></span><button type="button" class="sm alt" data-idel="'+k+'">✕</button></div>').join(''):'<p class="mute">None. Log incidents from LawCheck.</p>');
+ if(LAWCHECK||M.inc.length)h+='<h3>Incidents logged</h3>'+(M.inc.length?M.inc.map((x,k)=>'<div class="sw"><span>'+clock(x.t)+' · over '+x.ov+' · '+esc(x.title)+(x.lv?' <span class="tag" style="background:#fde3e3">'+esc(x.lv)+'</span>':'')+'<div class="mute" style="font-weight:400">'+esc(x.law)+(x.note?' · “'+esc(x.note)+'”':'')+'</div></span><button type="button" class="sm alt" data-idel="'+k+'">✕</button></div>').join(''):'<p class="mute">None. Log incidents from LawCheck.</p>');
  h+='<label for="r_notes">Notes (facilities, ground, other comments)</label><textarea id="r_notes">'+esc(R.notes||'')+'</textarea>';
  h+='<label for="r_photo">Photo of the handwritten report card (optional)</label><input id="r_photo" type="file" accept="image/*" capture="environment">';
  const esc2=(M.inc.some(x=>x.lv))||(R.pitch&&+R.pitch<=2);
@@ -698,10 +699,11 @@ $('docShare').onclick=async()=>{const t=briefPlain(docF);try{await navigator.sha
 $('pasteInfo').onclick=pasteInfo;
 
 /* ---------- routing & render ---------- */
-const VIEWS=['appts','play','clock','law','alerts','report'];
+const LAWCHECK=false;
+const VIEWS=LAWCHECK?['appts','play','clock','law','alerts','report']:['appts','play','clock','alerts','report'];
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:(M&&M.state!=='done'?'clock':'appts');VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));render()}
-function render(){pill();const v=(location.hash.slice(1))||((M&&M.state!=='done')?'clock':'appts');
- if(v==='appts')renderAppts();if(v==='clock')renderClock();if(v==='play')renderPlay();if(v==='law')renderLaw();if(v==='alerts')renderAlerts();if(v==='report')renderReport()}
+function render(){pill();const h=location.hash.slice(1),v=VIEWS.includes(h)?h:((M&&M.state!=='done')?'clock':'appts');
+ if(v==='appts')renderAppts();if(v==='clock')renderClock();if(v==='play')renderPlay();if(v==='law'&&LAWCHECK)renderLaw();if(v==='alerts')renderAlerts();if(v==='report')renderReport()}
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const c=e.target.closest('a[href^="tel:"]');if(c&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();const n=c.dataset.call||c.getAttribute('href').slice(4),who=c.dataset.who||'';
  dlg('<h2>Contact</h2>'+(who?'<p style="font-size:18px;font-weight:700;margin:0 0 4px">'+esc(who)+'</p>':'')+'<p style="font-size:28px;font-weight:800;margin:0 0 14px;font-variant-numeric:tabular-nums">'+esc(n)+'</p><div class="fx"><button type="button" id="cCopy">Copy number</button><a class="chip" style="text-decoration:none;text-align:center" href="https://wa.me/'+wa(n)+'">WhatsApp</a><button type="button" class="alt" id="cX">Close</button></div><p class="mute" id="cMsg">Calls are made from your phone; on a computer the number is shown here.</p>');
