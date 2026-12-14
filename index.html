@@ -95,6 +95,7 @@ dialog .in{padding:16px;overflow:auto;max-height:86vh}
  <h2>My appointments</h2>
  <div id="nextFx"></div>
  <div class="fx"><button type="button" id="addFx">+ Add fixture</button><button type="button" class="alt" id="quickMatch">Quick match</button></div>
+ <div class="fx" style="margin-top:10px"><label class="chip" style="margin:0;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer" for="impF">Import appointments letter (Word or CSV)</label><input id="impF" type="file" accept=".docx,.csv,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div><p class="mute" id="impMsg"></p>
  <div id="fxList"></div>
 </section>
 
@@ -185,6 +186,7 @@ const COMPS=[
 {id:'ecb40',n:'ECB 40 ov (Girls U14/U16 County Cup)',ov:40,st:'11:00',cl:'16:50',int:30,rate:3.75,free:0,scope:'none',round:'floor',xtra:60,min:10,cut:160,meth:'avail',inplay:'dls',pp:'m',bowl:'fifth',lh:null,lee:true},
 {id:'t20',n:'ECB T20 (Kent Cricket T20, county T20s)',ov:20,st:'18:00',cl:'21:00',int:15,rate:3.75,free:0,scope:'none',round:'floor',xtra:0,min:5,cut:75,meth:'avail',inplay:'dls',pp:'t',bowl:'fifth',lh:null,lee:true},
 {id:'seniors',n:'Kent Seniors / Over 50s · 45 ov (check)',ov:45,st:'11:00',cl:'18:00',int:30,rate:3.75,free:0,scope:'none',round:'floor',xtra:0,min:20,cut:170,meth:'lost',inplay:'reduce',pp:'m',bowl:'fifth',lh:null,lee:false,chk:'Seniors details unverified – check'},
+{id:'other',n:'Other / friendly · 40 ov (agree conditions)',ov:40,st:'13:00',cl:'19:00',int:20,rate:3.75,free:0,scope:'none',round:'floor',xtra:0,min:10,cut:160,meth:'lost',inplay:'reduce',pp:'m',bowl:'fifth',lh:null,lee:false,chk:'Agree overs and conditions with both captains before the toss'},
 {id:'laws',n:'Two-innings / timed (MCC Laws)',ov:0,st:'11:00',cl:'18:30',int:10,rate:3,free:0,scope:'none',round:'floor',xtra:0,min:0,cut:0,meth:'lost',inplay:'none',pp:null,bowl:null,lh:{min:20,per:3,round:'floor'},lee:false}
 ];
 const comp=id=>COMPS.find(c=>c.id===id)||COMPS[0];
@@ -365,24 +367,24 @@ function renderAppts(){
   h+='<div class="card dark"><div style="font-size:14px;opacity:.85;font-weight:700">NEXT · '+(d>0?(days?days+'d ':'')+hrs+'h to go':'today')+'</div><b style="font-size:22px">'+esc(nx.home)+' v '+esc(nx.away)+'</b><div>'+new Date(fxDate(nx)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+esc(nx.time)+' · '+esc(nx.venue)+'</div><div style="opacity:.85;font-size:15px">'+esc(comp(nx.comp).n)+'</div>'+fxActions(nx,true)+'</div>'}
  else h+='<div class="card"><p class="mute">No upcoming fixtures. Add your appointments to get reminders, quick calls and directions.</p></div>';
  $('nextFx').innerHTML=h;
- $('fxList').innerHTML=(up.length>1?'<h3>Coming up</h3>'+up.slice(1).map(fxRow).join(''):'')+(past.length?'<h3>Past</h3>'+past.slice(0,10).map(fxRow).join(''):'');
+ $('fxList').innerHTML=(up.length>1?'<h3>Coming up</h3>'+up.slice(1).map(fxRow).join(''):'')+(past.length?'<h3>Past</h3>'+past.map(fxRow).join(''):'');
 }
 function fxRow(f){return '<div class="card"><b>'+esc(f.home)+' v '+esc(f.away)+'</b><div class="mute">'+new Date(fxDate(f)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+esc(f.time)+' · '+esc(f.venue)+'</div>'+fxActions(f,false)+'</div>'}
 function fxActions(f,dark){const c=dark?'':'alt';const q=encodeURIComponent((f.venue||'')+' '+(f.pc||''));
  const people=[['Co-umpire',f.cu,f.cuP],['Scorer',f.sc,f.scP],['Match manager',f.mm,f.mmP]].filter(x=>x[2]);
  return '<div class="chips" style="margin-top:10px"><a class="chip" style="text-decoration:none" href="https://maps.apple.com/?q='+q+'">Apple Maps</a><a class="chip" style="text-decoration:none" href="https://www.google.com/maps/search/?api=1&query='+q+'">Google Maps</a><a class="chip" style="text-decoration:none" href="https://www.google.com/search?q=weather+'+encodeURIComponent(f.pc||f.venue||'')+'">Weather</a></div>'+
  (people.length?'<table style="margin-top:6px'+(dark?';color:#fff':'')+'">'+people.map(p=>'<tr><td>'+p[0]+'<div style="font-size:14px;opacity:.8">'+esc(p[1]||'')+'</div></td><td style="text-align:right"><a class="chip" style="text-decoration:none;display:inline-block" href="tel:'+esc(p[2])+'">Call</a> <a class="chip" style="text-decoration:none;display:inline-block" href="https://wa.me/'+wa(p[2])+'">WhatsApp</a></td></tr>').join('')+'</table>':'')+
- '<div class="fx" style="margin-top:10px"><button type="button" class="'+(dark?'red':'')+'" data-start="'+f.id+'">Start this match</button><button type="button" class="'+c+'" data-ics="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>Add to calendar</button><button type="button" class="'+c+'" data-edit="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>Edit</button></div>';}
+ (f.notes?'<div style="font-size:15px;opacity:.85;margin-top:6px">'+esc(f.notes)+'</div>':'')+'<div class="fx" style="margin-top:10px"><button type="button" class="'+(dark?'red':'')+'" data-start="'+f.id+'">Start this match</button><button type="button" class="'+c+'" data-brief="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>🔊 Brief me</button><button type="button" class="'+c+'" data-ics="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>Add to calendar</button><button type="button" class="'+c+'" data-edit="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>Edit</button></div>';}
 function fxForm(f){f=f||{id:uid(),date:today(),time:'12:00',comp:'kcl1a'};
  const F=[['home','Home team'],['away','Away team'],['venue','Ground'],['pc','Postcode']];
  dlg('<h2>'+(fixtures.some(x=>x.id===f.id)?'Edit':'Add')+' fixture</h2><form id="ff"><label for="f_comp">Competition</label><select id="f_comp">'+compOpts(f.comp)+'</select><div class="row"><div><label for="f_date">Date</label><input id="f_date" type="date" value="'+esc(f.date)+'"></div><div><label for="f_time">Start</label><input id="f_time" type="time" value="'+esc(f.time)+'"></div></div>'+
  F.map(([k,l])=>'<label for="f_'+k+'">'+l+'</label><input id="f_'+k+'" value="'+esc(f[k]||'')+'">').join('')+
  '<div class="row"><div><label for="f_lunch">Lunch (optional)</label><input id="f_lunch" type="time" value="'+esc(f.lunch||'')+'"></div><div><label for="f_tea">Tea (optional)</label><input id="f_tea" type="time" value="'+esc(f.tea||'')+'"></div><div><label for="f_close">Close of play</label><input id="f_close" type="time" value="'+esc(f.close||comp(f.comp).cl)+'"></div></div>'+
- [['cu','Co-umpire'],['sc','Scorer'],['mm','Match manager']].map(([k,l])=>'<div class="row"><div><label for="f_'+k+'">'+l+'</label><input id="f_'+k+'" value="'+esc(f[k]||'')+'"></div><div><label for="f_'+k+'P">Phone</label><input id="f_'+k+'P" type="tel" value="'+esc(f[k+'P']||'')+'"></div></div>').join('')+
+ [['cu','Co-umpire'],['sc','Scorer'],['mm','Match manager']].map(([k,l])=>'<div class="row"><div><label for="f_'+k+'">'+l+'</label><input id="f_'+k+'" value="'+esc(f[k]||'')+'"></div><div><label for="f_'+k+'P">Phone</label><input id="f_'+k+'P" type="tel" value="'+esc(f[k+'P']||'')+'"></div></div>').join('')+'<label for="f_notes">Notes</label><input id="f_notes" value="'+esc(f.notes||'')+'">'+
  '<div class="fx" style="margin-top:16px"><button type="submit">Save</button><button type="button" class="alt" id="fxCancel">Cancel</button>'+(fixtures.some(x=>x.id===f.id)?'<button type="button" class="red" id="fxDel">Delete</button>':'')+'</div></form>');
  $('f_comp').onchange=()=>{$('f_close').value=comp($('f_comp').value).cl;if(!fixtures.some(x=>x.id===f.id))$('f_time').value=comp($('f_comp').value).st};
  $('fxCancel').onclick=closeDlg;const del=$('fxDel');if(del)del.onclick=()=>{fixtures=fixtures.filter(x=>x.id!==f.id);save();closeDlg();render()};
- $('ff').onsubmit=e=>{e.preventDefault();const o={id:f.id,comp:$('f_comp').value,date:$('f_date').value,time:$('f_time').value,lunch:$('f_lunch').value,tea:$('f_tea').value,close:$('f_close').value};F.forEach(([k])=>o[k]=$('f_'+k).value.trim());['cu','sc','mm'].forEach(k=>{o[k]=$('f_'+k).value.trim();o[k+'P']=$('f_'+k+'P').value.trim()});
+ $('ff').onsubmit=e=>{e.preventDefault();const o={id:f.id,comp:$('f_comp').value,date:$('f_date').value,time:$('f_time').value,lunch:$('f_lunch').value,tea:$('f_tea').value,close:$('f_close').value};F.forEach(([k])=>o[k]=$('f_'+k).value.trim());['cu','sc','mm'].forEach(k=>{o[k]=$('f_'+k).value.trim();o[k+'P']=$('f_'+k+'P').value.trim()});o.notes=$('f_notes').value.trim();
   fixtures=fixtures.filter(x=>x.id!==f.id).concat(o);save();closeDlg();render()};
 }
 function ics(f){const d=new Date(fxDate(f)),e=new Date(atClock(f.date,f.close||comp(f.comp).cl)),z=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+'T'+pad(x.getHours())+pad(x.getMinutes())+'00';
@@ -512,15 +514,79 @@ $('menuBtn').onclick=()=>{const P=profile;
  '<p class="mute" style="margin-top:14px">Jiminy is a guide to support the umpire\'s judgement. The Laws of Cricket and your competition\'s playing conditions always take precedence. 2026 conditions, MCC Laws 2017 Code 4th edition (2026).</p><button type="button" class="alt" id="mX" style="width:100%">Close</button>');
  $('mX').onclick=closeDlg;$('pf').onsubmit=e=>{e.preventDefault();['name','aco','level','w','panels','club','dbs','sg'].forEach(k=>profile[k]=$('p_'+k).value.trim());save();$('menuBtn').click()}};
 
+
+/* ---------- spoken briefing ---------- */
+const sayComp=p=>p.n.replace(/·/g,',').replace(/\bKCL\b/g,'Kent League').replace(/\bECB\b/g,'E C B').replace(/\bDLS\b/g,'D L S').replace(/\bov\b/g,'overs').replace(/U(\d\d)/g,'under $1').replace(/\(check\)/,'').replace(/\//g,' and ');
+const sayT=t=>{const[h,m]=t.split(':').map(Number);return (h>12?h-12:h)+(m?' '+pad(m):" o'clock")+(h>=12?' p m':' a m')};
+function briefText(f){const p=comp(f.comp),L=[],d=new Date(fxDate(f));
+ const st=x=>String(x||'').replace(/U\/?(\d\d)/gi,'under $1').replace(/\bCC\b/g,'C C').replace(/\bXI\b/g,'eleven');L.push(d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'. '+st(f.home)+' versus '+st(f.away)+(f.venue?', at '+st(f.venue):'')+'.');
+ L.push(sayComp(p)+'.');
+ L.push('Start '+sayT(f.time||p.st)+(p.ov?', '+p.ov+' overs a side, with a '+p.int+' minute interval.':'. '+p.int+' minutes between innings.'));
+ if(p.ov){if(p.meth==='lost')L.push(p.free?'The first '+p.free+' minutes lost'+(p.scope==='delay'?' at the start':'')+' are free, then one over a side for every '+(2*p.rate)+' minutes.':'One over a side lost for every '+(2*p.rate)+' minutes lost.');
+  else L.push('Overs are recalculated at 16 an hour of the time left'+(p.xtra?', with up to an hour of extra time':'')+'.');
+  if(p.min)L.push('Minimum '+p.min+' overs a side.');
+  L.push(p.inplay==='dls'?'D L S applies once the match has started; get the par score from the scorers.':p.inplay==='none'?'No reduction once the match has started; the final hour decides it.':'Overs reduced during play if time is lost.');
+  L.push(p.bowl==='kcl3'?'Bowler limits from the Tiers 3 to 5 table: nine overs in a full match.':'Maximum '+Math.floor(p.ov/5)+' overs per bowler.');
+  const pt=ppText(p.ov,p.pp);if(pt)L.push('Fielding restrictions: '+pt.replace(/PP(\d) /g,'powerplay $1, overs ').replace(/·/g,',').replace(/–/g,' to ')+'.')}
+ if(p.lh&&p.lh.start)L.push('Final hour from '+sayT(p.lh.start)+', or '+sayT(p.lh.late)+' after the fifteenth of August, minimum '+p.lh.min+' overs.');
+ if(p.lh&&!p.lh.start)L.push('Last hour: minimum 20 overs.');
+ if(f.lunch)L.push('Lunch at '+sayT(f.lunch)+'.');if(f.tea)L.push('Tea at '+sayT(f.tea)+'.');
+ if(f.cu)L.push('Your colleague is '+f.cu+'.');if(f.mm)L.push('Match contact: '+f.mm+'.');
+ if(p.chk)L.push('Note: '+p.chk.replace('–','.')+'.');
+ return L.join(' ')}
+function briefing(f){const txt=briefText(f);
+ dlg('<h2>Match briefing</h2><p style="font-size:18px">'+esc(txt)+'</p><div class="fx"><button type="button" id="bSay">🔊 Read aloud</button><button type="button" class="alt" id="bStop">Stop</button><button type="button" class="alt" id="bX">Close</button></div><p class="mute" id="bMsg"></p>');
+ const speak=()=>{if(!('speechSynthesis'in window)){$('bMsg').textContent='Reading aloud isn\'t available on this device.';return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';const v=speechSynthesis.getVoices().find(v=>v.lang==='en-GB');if(v)u.voice=v;u.rate=1;speechSynthesis.speak(u)};
+ $('bSay').onclick=speak;$('bStop').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}};$('bX').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}closeDlg()};speak()}
+
+/* ---------- import appointments ---------- */
+function guessComp(h,a){const t=(h+' '+a).toLowerCase();
+ if(/t\/?20/.test(t))return 't20';
+ if(/girls u\/?1[45]|girls u\/?16|girls u\/?13/.test(t))return 'ecb40';
+ if(/(boys|girls) u\/?1[5-8]/.test(t))return 'ecb50';
+ if(/ladies|women/.test(t)&&!/uni/.test(t))return 'kwpl';
+ if(/uni|school|1st xi|xi\b/.test(t))return 'other';
+ return 'kcl3'}
+function contactFor(text,contacts){const t=text.toLowerCase();
+ const rules=[[/kent (boys|cag.*men)/,'boys'],[/kent girls/,'girls'],[/tscc|tonbridge school/,'tonbridge'],[/st l and hc|st lawrence/,'stl'],[/^sissinghurst/,'siss'],[/ksca/,'ksca'],[/lloyds/,'lloyds'],[/dragons/,'dragons'],[/band of brothers/,'bob']];
+ for(const[r,k]of rules)if(r.test(t)&&contacts[k])return contacts[k];return null}
+function parseContacts(lines){const c={};const add=(k,re)=>{const l=lines.find(x=>re.test(x));if(!l)return;const ph=(l.match(/0\d[\d ]{8,12}\d/)||[''])[0].trim();const nm=l.replace(re,'').replace(/0\d[\d ]{8,12}\d.*/,'').replace(/email.*$/i,'').replace(/[-–,]/g,' ').trim().replace(/\s+/g,' ');if(ph)c[k]={n:nm,p:ph}};
+ add('boys',/Kent CAG\s*[–-]\s*Men and Boys/i);add('girls',/Kent CAG\s*[–-]\s*Ladies and Girls/i);add('tonbridge',/^Rob Stephens/i);add('stl',/St Lawrence and HC Ladies/i);add('siss',/Sissinghurst CC/i);add('ksca',/^KSCA/i);add('lloyds',/Lloyds CC/i);add('dragons',/The Dragons/i);
+ const rs=lines.find(x=>/^Rob Stephens/i.test(x));if(rs){const ph=(rs.match(/0\d[\d ]{8,12}\d/)||[''])[0];c.tonbridge={n:'Rob Stephens',p:ph}}
+ if(c.stl)c.stl.n=c.stl.n.replace(/St Lawrence and HC Ladies/i,'').trim();if(c.siss)c.siss.n=c.siss.n.replace(/Sissinghurst CC/i,'').trim();if(c.ksca)c.ksca.n=c.ksca.n.replace(/KSCA/i,'').trim();if(c.lloyds)c.lloyds.n=c.lloyds.n.replace(/Lloyds CC/i,'').trim();if(c.dragons)c.dragons.n=c.dragons.n.replace(/The Dragons/i,'').trim();
+ if(c.boys)c.boys.n=c.boys.n.replace(/Kent CAG\s*Men and Boys/i,'').trim();if(c.girls)c.girls.n=c.girls.n.replace(/Kent CAG\s*Ladies and Girls/i,'').trim();return c}
+function rowsToFixtures(rows,contacts){const head=rows[0].map(x=>x.trim().toLowerCase());const ix=k=>head.findIndex(h=>h.startsWith(k));
+ const iD=ix('date'),iT=ix('time'),iV=ix('venue'),iH=ix('home'),iA=ix('away'),iC=ix('colleague');const out=[];
+ for(const r of rows.slice(1)){const ds=(r[iD]||'').trim();const m=ds.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(!m)continue;
+  const y=m[3].length===2?'20'+m[3]:m[3],date=y+'-'+pad(+m[2])+'-'+pad(+m[1]);const tr=(r[iT]||'').replace(/\D/g,'');const time=tr.length>=3?pad(+tr.slice(0,-2))+':'+tr.slice(-2):'12:00';
+  const home=(r[iH]||'').trim(),away=(r[iA]||'').trim(),col=(r[iC]||'').split(/\n| \/ /).map(x=>x.trim()).filter(Boolean);
+  const cu=col.find(x=>!/^£/.test(x))||'',fee=col.find(x=>/^£/.test(x))||'';const ct=contactFor(home,contacts)||contactFor(away,contacts);const cid=guessComp(home,away);
+  out.push({id:uid(),comp:cid,date,time,home,away,venue:(r[iV]||'').trim(),pc:'',cu,cuP:'',sc:'',scP:'',mm:ct?ct.n:'',mmP:ct?ct.p:'',close:comp(cid).cl,lunch:'',tea:'',notes:(fee?'Fee '+fee+' · ':'')+'competition guessed – check'})}
+ return out}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function importFile(file){const msg=$('impMsg');msg.textContent='Reading '+file.name+'…';
+ try{let rows=[],lines=[];
+  if(/\.csv$/i.test(file.name)){const txt=await file.text();rows=txt.split(/\r?\n/).filter(Boolean).map(l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"'){q=!q}else if(ch===','&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o})}
+  else{if(!window.JSZip)await loadScript('jszip.min.js');
+   const z=await JSZip.loadAsync(file),xml=await z.file('word/document.xml').async('string');const doc=new DOMParser().parseFromString(xml,'application/xml');const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+   const txt=n=>Array.from(n.getElementsByTagNameNS(W,'p')).map(p=>Array.from(p.getElementsByTagNameNS(W,'t')).map(t=>t.textContent).join('')).join('\n');
+   for(const tb of doc.getElementsByTagNameNS(W,'tbl')){const rr=Array.from(tb.getElementsByTagNameNS(W,'tr')).map(tr=>Array.from(tr.getElementsByTagNameNS(W,'tc')).map(txt));if(rr[0]&&rr[0].some(x=>/^date$/i.test(x.trim()))&&rr[0].some(x=>/venue/i.test(x))){rows=rr;break}}
+   const body=doc.getElementsByTagNameNS(W,'body')[0];lines=Array.from(body.childNodes).filter(n=>n.localName==='p').map(p=>Array.from(p.getElementsByTagNameNS(W,'t')).map(t=>t.textContent).join('').replace(/\t+/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean)}
+  if(!rows.length){msg.textContent='Couldn\'t find an appointments table (needs Date, Time, Venue, Home Team, Away Team columns).';return}
+  const fx=rowsToFixtures(rows,parseContacts(lines));const key=f=>f.date+'|'+f.home+'|'+f.away;const have=new Set(fixtures.map(key));const add=fx.filter(f=>!have.has(key(f)));
+  fixtures=fixtures.concat(add);save();render();msg.textContent='Imported '+add.length+' fixture'+(add.length===1?'':'s')+(fx.length-add.length?' ('+(fx.length-add.length)+' already there)':'')+'. Check the competition on each – some are best guesses.'}
+ catch(e){msg.textContent='Import failed: '+(e&&e.message||e)}}
+$('impF').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
+
 /* ---------- routing & render ---------- */
 const VIEWS=['appts','play','clock','law','alerts','report'];
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:(M&&M.state!=='done'?'clock':'appts');VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));render()}
 function render(){pill();const v=(location.hash.slice(1))||((M&&M.state!=='done')?'clock':'appts');
  if(v==='appts')renderAppts();if(v==='clock')renderClock();if(v==='play')renderPlay();if(v==='law')renderLaw();if(v==='alerts')renderAlerts();if(v==='report')renderReport()}
 addEventListener('hashchange',route);
-document.addEventListener('click',e=>{const t=e.target.closest('[data-start],[data-ics],[data-edit]');if(!t)return;const f=fixtures.find(x=>x.id===(t.dataset.start||t.dataset.ics||t.dataset.edit));if(!f)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-start],[data-ics],[data-edit],[data-brief]');if(!t)return;const f=fixtures.find(x=>x.id===(t.dataset.start||t.dataset.ics||t.dataset.edit||t.dataset.brief));if(!f)return;
  if(t.dataset.start){const go=()=>newMatch({comp:f.comp,date:f.date,time:f.time,close:f.close,lunch:f.lunch,tea:f.tea,home:f.home,away:f.away,venue:f.venue,fx:f.id});M&&M.state!=='done'?conf('Replace the current match?',go):go()}
- else if(t.dataset.ics)ics(f);else fxForm(f)});
+ else if(t.dataset.ics)ics(f);else if(t.dataset.brief)briefing(f);else fxForm(f)});
 $('addFx').onclick=()=>fxForm();$('quickMatch').onclick=quick;
 // live ticker
 setInterval(()=>{pill();checkAlerts();const tm=$('tmr');if(tm&&M){const s=ongoing();if(s)tm.textContent=dur(stopMin(s));else if(M.state==='pre'){const d=(now()-M.sched)/MS;if(d>0)tm.textContent=dur(d)}}},1000);
