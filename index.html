@@ -82,7 +82,8 @@ th{font-size:14px;color:var(--mute)}
 .fx{display:flex;gap:8px;flex-wrap:wrap}.fx>*{flex:1 1 auto}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:90vh}
 dialog::backdrop{background:rgba(0,0,0,.45)}
-dialog .in{padding:16px;overflow:auto;max-height:86vh}
+dialog .in{padding:4px 16px 16px;overflow:auto;max-height:calc(90vh - 60px)}
+.dx{position:sticky;top:0;display:flex;justify-content:flex-end;padding:10px 12px 4px;background:#fff;z-index:1}.dx button{min-height:44px;background:#fff;color:var(--ink);border:2px solid var(--ink);padding:6px 14px}
 .ucard{background:var(--g);color:#fff;border-radius:16px;padding:18px;border:3px solid var(--r)}
 .ucard b{font-size:24px;display:block}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:600}
@@ -157,7 +158,7 @@ nav.tabs a[aria-current] .dot{background:var(--r)}
  <a href="#report"><img src="icons/matchreport-w.png" alt="">Report<i class="dot"></i></a>
 </nav>
 
-<dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+<dialog id="dlg"><div class="dx"><button type="button" id="dlgX" aria-label="Close">✕ Close</button></div><div class="in" id="dlgIn"></div></dialog>
 
 <script>
 {
@@ -502,7 +503,10 @@ function reportText(){const p=comp(M.comp),R=M.rep,L=[];
 
 /* ---------- profile, menu, dialogs ---------- */
 function dlg(html){$('dlgIn').innerHTML=html;const d=$('dlg');if(!d.open)d.showModal()}
-function closeDlg(){$('dlg').close()}
+function closeDlg(){try{speechSynthesis.cancel()}catch(e){}$('dlg').close()}
+$('dlgX').onclick=closeDlg;
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))closeDlg()});
+$('dlg').addEventListener('close',()=>{try{speechSynthesis.cancel()}catch(e){}});
 function conf(msg,yes){dlg('<p style="font-size:19px;font-weight:700">'+esc(msg)+'</p><div class="fx"><button type="button" id="cY" class="red">Yes</button><button type="button" id="cN" class="alt">Cancel</button></div>');$('cY').onclick=()=>{closeDlg();yes()};$('cN').onclick=closeDlg}
 function ask(msg,v,done){dlg('<form id="askF"><label for="askI" style="font-size:18px">'+esc(msg)+'</label><input id="askI" value="'+esc(v)+'"><div class="fx" style="margin-top:12px"><button type="submit">OK</button><button type="button" class="alt" id="askX">Cancel</button></div></form>');$('askI').focus();$('askX').onclick=closeDlg;$('askF').onsubmit=e=>{e.preventDefault();const x=$('askI').value.trim();closeDlg();done(x)}}
 function soon(d){if(!d)return '';const days=(new Date(d)-now())/86400000;return days<0?' <span class="tag" style="background:#fde3e3">expired</span>':days<60?' <span class="tag" style="background:var(--amb)">due in '+Math.ceil(days)+' days</span>':''}
