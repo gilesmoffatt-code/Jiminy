@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jiminy">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#0f3d2e">
+<meta name="theme-color" content="#0d2b1f">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--r:#c41e1e;--r2:#9e1515;--am:#8a5300;--amb:#fff1cc;--ink:#000;--mute:#4a4a4a;--line:#d6d6d6;--bg:#fff;--soft:#f3f5f2;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
@@ -35,18 +35,18 @@ a{color:var(--g2)}
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--g);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px}
-.top img{height:34px;width:auto}
+.top{position:sticky;top:0;z-index:5;background:#0d2b1f;border-bottom:3px solid var(--r);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px}
+.top img{height:40px;width:auto}
 .pill{margin-left:auto;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--soft);white-space:nowrap}
 .pill.on{background:#dff3e6;color:#0b5130}.pill.off{background:var(--r);color:#fff}
-.menu{background:none;color:var(--g);border:2px solid var(--g);min-height:40px;padding:4px 10px}
-#banner{position:sticky;top:58px;z-index:4}
+.menu{background:none;color:#fff;border:2px solid #fff;min-height:40px;padding:4px 10px}
+#banner{position:sticky;top:64px;z-index:4}
 .bn{margin:8px 12px 0;padding:12px 14px;border-radius:12px;background:var(--amb);border:2px solid var(--am);font-weight:700;display:flex;gap:10px;align-items:center}
 .bn.crit{background:#fde3e3;border-color:var(--r)}
 .bn button{margin-left:auto;min-height:36px;padding:4px 10px;font-size:14px}
 </style>
 <header class="top">
- <img src="logo.jpg" alt="Jiminy" width="120" height="47">
+ <img src="logo.png" alt="Jiminy – the umpire's assistant" width="110" height="39">
  <span class="pill" id="pill">No live match</span>
  <button class="menu" id="menuBtn" type="button" aria-label="Menu">☰</button>
 </header>
