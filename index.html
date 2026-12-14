@@ -48,6 +48,16 @@ a{color:var(--g2)}
 .bd .ft{margin-top:22px;background:#0d2b1f;padding:14px 24px;display:flex;align-items:center;gap:10px;color:#fff}.bd .ft img{width:30px;height:30px;border-radius:7px}.bd .ft small{display:block;color:#a9c2b4;font-size:12px}
 .bd .chk{border:2px solid #c41e1e;border-radius:10px;padding:10px 12px;background:#fdf1f1}
 @media print{@page{size:A4;margin:12mm}body{padding:0}body>*:not(#doc){display:none!important}#doc{position:static;background:#fff;overflow:visible}.docbar{display:none}.bd{margin:0 auto;border:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bd .sc{break-inside:avoid}}
+.cal{border:2px solid var(--line);border-radius:14px;padding:10px;margin:8px 0}
+.calh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.calh b{flex:1;text-align:center;font-size:19px}.calh button{min-height:44px;min-width:44px;padding:4px 10px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calg .dn{text-align:center;font-size:12px;font-weight:700;color:var(--mute);padding:2px 0}
+.calg button{min-height:52px;padding:4px 2px;border-radius:10px;background:#fff;color:var(--ink);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;font-size:15px}
+.calg button.out{opacity:.35}.calg button.td{border:2px solid var(--r)}.calg button.sel{background:var(--soft);border-color:var(--g)}
+.calg button.past{background:#eceeec;color:#555}.calg button.fut{background:var(--g);color:#fff}.calg button.fut.td,.calg button.past.td{border:2px solid var(--r)}
+.calg i{display:block;width:7px;height:7px;border-radius:50%;background:currentColor}
+.calk{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:8px}.calk span{display:flex;align-items:center;gap:5px}.calk em{width:14px;height:14px;border-radius:4px;display:inline-block}
+.yr{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-top:10px}.yr button{min-height:56px;padding:4px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--ink);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.yr button b{font-size:18px}.yr button.has{border-color:var(--g)}.yr button.cur{border:2px solid var(--r)}
 </style>
 </head>
 <body>
@@ -112,6 +122,8 @@ dialog .in{padding:4px 16px 16px;overflow:auto;max-height:calc(90vh - 60px)}
 <!-- MyAppointments -->
 <section class="v" id="v-appts">
  <h2>My appointments</h2>
+ <div class="chips" role="group" aria-label="View"><button type="button" class="chip" id="vList">List</button><button type="button" class="chip" id="vCal">Calendar</button></div>
+ <div id="calV" hidden></div>
  <div id="nextFx"></div>
  <div class="fx"><button type="button" id="addFx">+ Add fixture</button><button type="button" class="alt" id="quickMatch">Quick match</button></div>
  <div class="fx" style="margin-top:10px"><button type="button" class="alt" id="pasteInfo">Paste match-day information</button></div>
@@ -381,7 +393,32 @@ const phase2=()=>'<div class="card"><span class="tag p2">Phase 2</span> <b>Score
 /* ---------- appointments ---------- */
 const wa=ph=>{let d=String(ph||'').replace(/[^\d+]/g,'');if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('0'))d='44'+d.slice(1);return d};
 function fxDate(f){return atClock(f.date,f.time||'12:00')}
+let calY=null,calM=null,calSel=null,fxView=store.get('fxView','list');
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+function renderCal(){const el=$('calV');const nowD=new Date();if(calY==null){const nx=fixtures.map(fxDate).filter(t=>t>now()-86400000).sort((a,b)=>a-b)[0];const d=new Date(nx||now());calY=d.getFullYear();calM=d.getMonth()}
+ const by={};fixtures.forEach(f=>(by[f.date]=by[f.date]||[]).push(f));
+ const first=new Date(calY,calM,1),startDow=(first.getDay()+6)%7,start=new Date(calY,calM,1-startDow),tdy=ymd(now());
+ let g='<div class="dn">M</div><div class="dn">T</div><div class="dn">W</div><div class="dn">T</div><div class="dn">F</div><div class="dn">S</div><div class="dn">S</div>';
+ for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),fx=by[k]||[];if(i>=35&&d.getMonth()!==calM)break;
+  const cls=[d.getMonth()!==calM?'out':'',k===tdy?'td':'',fx.length?(k<tdy?'past':'fut'):'',k===calSel?'sel':''].filter(Boolean).join(' ');
+  g+='<button type="button" class="'+cls+'" data-day="'+k+'" aria-label="'+d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+(fx.length?', '+fx.length+' match'+(fx.length>1?'es':''):'')+'">'+d.getDate()+(fx.length?'<span style="display:flex;gap:2px">'+fx.slice(0,3).map(()=>'<i></i>').join('')+'</span>':'')+'</button>'}
+ const yrFx=fixtures.filter(f=>f.date.startsWith(calY+'-'));const done=yrFx.filter(f=>f.date<tdy).length;
+ let yr='<div class="yr">'+Array.from({length:12},(_,m)=>{const n=yrFx.filter(f=>+f.date.slice(5,7)===m+1).length;return '<button type="button" data-mon="'+m+'" class="'+(n?'has ':'')+(m===calM?'cur':'')+'"><span>'+new Date(calY,m,1).toLocaleDateString('en-GB',{month:'short'})+'</span><b>'+(n||'·')+'</b></button>'}).join('')+'</div>';
+ let sel='';if(calSel){const fx=(by[calSel]||[]).sort((a,b)=>fxDate(a)-fxDate(b));sel='<h3>'+new Date(calSel+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</h3>'+(fx.length?fx.map(fxRow).join(''):'<p class="mute">No appointments.</p>')}
+ el.innerHTML='<div class="cal"><div class="calh"><button type="button" class="alt" id="cPrev" aria-label="Previous month">‹</button><b>'+first.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+'</b><button type="button" class="alt" id="cNext" aria-label="Next month">›</button></div><div class="calg">'+g+'</div>'+
+ '<div class="calk"><span><em style="background:var(--g)"></em>To come</span><span><em style="background:#eceeec;border:1px solid var(--line)"></em>Played</span><span><em style="border:2px solid var(--r)"></em>Today</span><button type="button" class="sm alt" id="cToday" style="margin-left:auto">Today</button></div></div>'+
+ '<div class="card"><div style="display:flex;align-items:center;gap:8px"><button type="button" class="sm alt" id="yPrev" aria-label="Previous year">‹</button><b style="flex:1;text-align:center">Season '+calY+'</b><button type="button" class="sm alt" id="yNext" aria-label="Next year">›</button></div><div class="mute" style="text-align:center;margin-top:4px">'+yrFx.length+' appointment'+(yrFx.length===1?'':'s')+' · '+done+' played · '+(yrFx.length-done)+' to come</div>'+yr+'</div>'+sel;
+ const mv=(dy,dm)=>{calY+=dy;calM+=dm;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}calSel=null;renderCal()};
+ $('cPrev').onclick=()=>mv(0,-1);$('cNext').onclick=()=>mv(0,1);$('yPrev').onclick=()=>mv(-1,0);$('yNext').onclick=()=>mv(1,0);
+ $('cToday').onclick=()=>{const d=new Date();calY=d.getFullYear();calM=d.getMonth();calSel=ymd(now());renderCal()};
+ el.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{const k=b.dataset.day;calSel=calSel===k?null:k;const d=new Date(k+'T12:00');if(d.getMonth()!==calM){calY=d.getFullYear();calM=d.getMonth()}renderCal()});
+ el.querySelectorAll('[data-mon]').forEach(b=>b.onclick=()=>{calM=+b.dataset.mon;calSel=null;renderCal()})}
+function setFxView(v){fxView=v;store.set('fxView',v);render()}
+$('vList').onclick=()=>setFxView('list');$('vCal').onclick=()=>setFxView('cal');
 function renderAppts(){
+ $('vList').setAttribute('aria-pressed',fxView==='list');$('vCal').setAttribute('aria-pressed',fxView==='cal');
+ $('calV').hidden=fxView!=='cal';$('nextFx').hidden=fxView==='cal';$('fxList').hidden=fxView==='cal';
+ if(fxView==='cal'){renderCal();return}
  const up=fixtures.filter(f=>fxDate(f)>now()-12*3600*MS).sort((a,b)=>fxDate(a)-fxDate(b)),past=fixtures.filter(f=>fxDate(f)<=now()-12*3600*MS).sort((a,b)=>fxDate(b)-fxDate(a));
  const nx=up[0];let h='';
  if(nx){const d=fxDate(nx)-now(),days=Math.floor(d/86400000),hrs=Math.floor(d%86400000/3600000);

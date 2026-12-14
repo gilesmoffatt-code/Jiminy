@@ -1,4 +1,4 @@
-const V='jiminy-v8';
+const V='jiminy-v9';
 const FILES=['./','index.html','tools.html','manifest.json','logo.png','icon-180.png','icon-192.png','icon-512.png',
 'icons/myappointments-w.png','icons/stateofplay-w.png','icons/stoptheclock-w.png','icons/lawcheck-w.png','icons/alerts-w.png','icons/matchreport-w.png','jszip.min.js','img/kent-cricket.png','img/aco.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)));self.skipWaiting()});
