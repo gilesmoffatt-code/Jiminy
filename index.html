@@ -30,6 +30,24 @@ button.sm{min-height:40px;padding:6px 12px;font-size:15px}
 :focus-visible{outline:3px solid #f0a000;outline-offset:2px}
 a{color:var(--g2)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#doc{position:fixed;inset:0;z-index:20;background:#e9ede9;overflow:auto;-webkit-overflow-scrolling:touch}
+.docbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#e9ede9;border-bottom:1px solid #cdd5cf}
+.docbar button{flex:1 1 auto}
+.bd{max-width:680px;margin:14px auto 30px;background:#fff;border:1px solid #d9dfda;border-radius:14px;overflow:hidden;color:#141414;font-size:15px;line-height:1.45}
+.bd .hd{background:#0d2b1f;padding:20px 24px 16px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:5px solid #c41e1e}
+.bd .hd img{width:150px;height:auto}.bd .hd span{color:#cfe0d6;font-size:12px;font-weight:700;letter-spacing:.04em;text-align:right}
+.bd .lg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;border-bottom:1px solid #e6ebe7}
+.bd .lg img{height:56px;width:auto;max-width:42%;object-fit:contain}.bd .lg div{font-size:12px;color:#4a524c;text-align:center}
+.bd .sc{padding:16px 24px 0}.bd h1{margin:0;font-size:26px;font-weight:800;color:#0d2b1f;line-height:1.15}.bd h2{margin:0 0 8px;font-size:15px;font-weight:800;color:#0d2b1f}
+.bd .sub{color:#4a524c;margin-top:4px}
+.bd .ban{margin:14px 24px 0;background:#0d2b1f;color:#fff;border-radius:12px;padding:14px 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bd .ban b{display:block;font-size:22px}.bd .ban small{color:#a9c2b4;font-size:12px;font-weight:600}
+.bd dl{margin:0;display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);border-top:1px solid #e6ebe7}
+.bd dt,.bd dd{margin:0;padding:7px 0;border-bottom:1px solid #e6ebe7}.bd dt{color:#4a524c;padding-right:10px}.bd dd{font-weight:600;overflow-wrap:anywhere}
+.bd ul{margin:0;padding-left:1.1em}.bd li{margin:3px 0}
+.bd .ft{margin-top:22px;background:#0d2b1f;padding:14px 24px;display:flex;align-items:center;gap:10px;color:#fff}.bd .ft img{width:30px;height:30px;border-radius:7px}.bd .ft small{display:block;color:#a9c2b4;font-size:12px}
+.bd .chk{border:2px solid #c41e1e;border-radius:10px;padding:10px 12px;background:#fdf1f1}
+@media print{@page{size:A4;margin:12mm}body{padding:0}body>*:not(#doc){display:none!important}#doc{position:static;background:#fff;overflow:visible}.docbar{display:none}.bd{margin:0 auto;border:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bd .sc{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -96,6 +114,7 @@ dialog .in{padding:4px 16px 16px;overflow:auto;max-height:calc(90vh - 60px)}
  <h2>My appointments</h2>
  <div id="nextFx"></div>
  <div class="fx"><button type="button" id="addFx">+ Add fixture</button><button type="button" class="alt" id="quickMatch">Quick match</button></div>
+ <div class="fx" style="margin-top:10px"><button type="button" class="alt" id="pasteInfo">Paste match-day information</button></div>
  <div class="fx" style="margin-top:10px"><label class="chip" style="margin:0;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer" for="impF">Import appointments letter (Word or CSV)</label><input id="impF" type="file" accept=".docx,.csv,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div><p class="mute" id="impMsg"></p>
  <div id="fxList"></div>
 </section>
@@ -158,6 +177,7 @@ nav.tabs a[aria-current] .dot{background:var(--r)}
  <a href="#report"><img src="icons/matchreport-w.png" alt="">Report<i class="dot"></i></a>
 </nav>
 
+<div id="doc" hidden><div class="docbar"><button type="button" id="docPrint">Save as PDF / Print</button><button type="button" class="alt" id="docShare">Share</button><button type="button" class="alt" id="docX">✕ Close</button></div><div id="docBody"></div></div>
 <dialog id="dlg"><div class="dx"><button type="button" id="dlgX" aria-label="Close">✕ Close</button></div><div class="in" id="dlgIn"></div></dialog>
 
 <script>
@@ -365,6 +385,7 @@ function renderAppts(){
  const up=fixtures.filter(f=>fxDate(f)>now()-12*3600*MS).sort((a,b)=>fxDate(a)-fxDate(b)),past=fixtures.filter(f=>fxDate(f)<=now()-12*3600*MS).sort((a,b)=>fxDate(b)-fxDate(a));
  const nx=up[0];let h='';
  if(nx){const d=fxDate(nx)-now(),days=Math.floor(d/86400000),hrs=Math.floor(d%86400000/3600000);
+  if(d>0&&d<=5*86400000)h+='<div class="bn" style="margin:0 0 10px"><span>Match briefing ready – '+(days?days+' day'+(days>1?'s':''):'today')+' to go.</span><button type="button" class="alt" data-doc="'+nx.id+'">Open</button></div>';
   h+='<div class="card dark"><div style="font-size:14px;opacity:.85;font-weight:700">NEXT · '+(d>0?(days?days+'d ':'')+hrs+'h to go':'today')+'</div><b style="font-size:22px">'+esc(nx.home)+' v '+esc(nx.away)+'</b><div>'+new Date(fxDate(nx)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+esc(nx.time)+' · '+esc(nx.venue)+'</div><div style="opacity:.85;font-size:15px">'+esc(comp(nx.comp).n)+'</div>'+fxActions(nx,true)+'</div>'}
  else h+='<div class="card"><p class="mute">No upcoming fixtures. Add your appointments to get reminders, quick calls and directions.</p></div>';
  $('nextFx').innerHTML=h;
@@ -375,7 +396,7 @@ function fxActions(f,dark){const c=dark?'':'alt';const q=encodeURIComponent((f.v
  const people=[['Co-umpire',f.cu,f.cuP],['Scorer',f.sc,f.scP],['Match manager',f.mm,f.mmP]].filter(x=>x[2]);
  return '<div class="chips" style="margin-top:10px"><a class="chip" style="text-decoration:none" href="https://maps.apple.com/?q='+q+'">Apple Maps</a><a class="chip" style="text-decoration:none" href="https://www.google.com/maps/search/?api=1&query='+q+'">Google Maps</a><a class="chip" style="text-decoration:none" href="https://www.google.com/search?q=weather+'+encodeURIComponent(f.pc||f.venue||'')+'">Weather</a></div>'+
  (people.length?'<table style="margin-top:6px'+(dark?';color:#fff':'')+'">'+people.map(p=>'<tr><td>'+p[0]+'<div style="font-size:14px;opacity:.8">'+esc(p[1]||'')+'</div></td><td style="text-align:right"><a class="chip" style="text-decoration:none;display:inline-block" href="tel:'+esc(p[2])+'">Call</a> <a class="chip" style="text-decoration:none;display:inline-block" href="https://wa.me/'+wa(p[2])+'">WhatsApp</a></td></tr>').join('')+'</table>':'')+
- (f.notes?'<div style="font-size:15px;opacity:.85;margin-top:6px">'+esc(f.notes)+'</div>':'')+'<div class="fx" style="margin-top:10px"><button type="button" class="'+(dark?'red':'')+'" data-start="'+f.id+'">Start this match</button><button type="button" class="'+c+'" data-brief="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>🔊 Brief me</button><button type="button" class="'+c+'" data-ics="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>Add to calendar</button><button type="button" class="'+c+'" data-edit="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>Edit</button></div>';}
+ (f.notes?'<div style="font-size:15px;opacity:.85;margin-top:6px">'+esc(f.notes)+'</div>':'')+'<div class="fx" style="margin-top:10px"><button type="button" class="'+(dark?'red':'')+'" data-start="'+f.id+'">Start this match</button><button type="button" class="'+c+'" data-brief="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>🔊 Brief me</button><button type="button" class="'+c+'" data-doc="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>📄 Briefing document</button><button type="button" class="'+c+'" data-ics="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>Add to calendar</button><button type="button" class="'+c+'" data-edit="'+f.id+'" '+(dark?'style="background:#fff;color:var(--g)"':'')+'>Edit</button></div>';}
 function fxForm(f){f=f||{id:uid(),date:today(),time:'12:00',comp:'kcl1a'};
  const F=[['home','Home team'],['away','Away team'],['venue','Ground'],['pc','Postcode']];
  dlg('<h2>'+(fixtures.some(x=>x.id===f.id)?'Edit':'Add')+' fixture</h2><form id="ff"><label for="f_comp">Competition</label><select id="f_comp">'+compOpts(f.comp)+'</select><div class="row"><div><label for="f_date">Date</label><input id="f_date" type="date" value="'+esc(f.date)+'"></div><div><label for="f_time">Start</label><input id="f_time" type="time" value="'+esc(f.time)+'"></div></div>'+
@@ -389,7 +410,7 @@ function fxForm(f){f=f||{id:uid(),date:today(),time:'12:00',comp:'kcl1a'};
   fixtures=fixtures.filter(x=>x.id!==f.id).concat(o);save();closeDlg();render()};
 }
 function ics(f){const d=new Date(fxDate(f)),e=new Date(atClock(f.date,f.close||comp(f.comp).cl)),z=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+'T'+pad(x.getHours())+pad(x.getMinutes())+'00';
- const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Jiminy//EN','BEGIN:VEVENT','UID:'+f.id+'@jiminy','DTSTAMP:'+z(new Date()),'DTSTART:'+z(d),'DTEND:'+z(e),'SUMMARY:Umpiring: '+f.home+' v '+f.away,'LOCATION:'+(f.venue||'')+' '+(f.pc||''),'DESCRIPTION:'+comp(f.comp).n,'BEGIN:VALARM','TRIGGER:-PT24H','ACTION:DISPLAY','DESCRIPTION:Umpiring tomorrow','END:VALARM','BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:Umpiring in 2 hours','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Jiminy//EN','BEGIN:VEVENT','UID:'+f.id+'@jiminy','DTSTAMP:'+z(new Date()),'DTSTART:'+z(d),'DTEND:'+z(e),'SUMMARY:Umpiring: '+f.home+' v '+f.away,'LOCATION:'+(f.venue||'')+' '+(f.pc||''),'DESCRIPTION:'+comp(f.comp).n,'BEGIN:VALARM','TRIGGER:-P4D','ACTION:DISPLAY','DESCRIPTION:Read your Jiminy match briefing','END:VALARM','BEGIN:VALARM','TRIGGER:-PT24H','ACTION:DISPLAY','DESCRIPTION:Umpiring tomorrow','END:VALARM','BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:Umpiring in 2 hours','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='Jiminy '+f.date+'.ics';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}
 function quick(){dlg('<h2>Quick match</h2><label for="q_comp">Competition</label><select id="q_comp">'+compOpts('kcl1a')+'</select><div class="row"><div><label for="q_time">Scheduled start</label><input id="q_time" type="time" value="'+comp('kcl1a').st+'"></div><div><label for="q_close">Close of play</label><input id="q_close" type="time" value="'+comp('kcl1a').cl+'"></div></div><div class="row"><div><label for="q_home">Home</label><input id="q_home"></div><div><label for="q_away">Away</label><input id="q_away"></div></div><div class="fx" style="margin-top:16px"><button type="button" id="qGo">Start</button><button type="button" class="alt" id="qX">Cancel</button></div>');
  $('q_comp').onchange=()=>{const c=comp($('q_comp').value);$('q_time').value=c.st;$('q_close').value=c.cl};$('qX').onclick=closeDlg;
@@ -582,15 +603,72 @@ async function importFile(file){const msg=$('impMsg');msg.textContent='Reading '
  catch(e){msg.textContent='Import failed: '+(e&&e.message||e)}}
 $('impF').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
 
+
+/* ---------- match-day information & briefing document ---------- */
+const KEYS=[['squad','squad'],['oppostion','opp'],['opposition','opp'],['fixture','ha'],['date','date'],['venue open from','open'],['venue','venue'],['start time','start'],['match type','mtype'],['overs','overs'],['playing regs','regs'],['kit','kit'],['ball','ball'],['sightscreens','screens'],['pitch','pitch'],['fielding circle','circle'],['boundary size','boundary'],['kent contact','kent'],['opposition contact','oppc'],['umpires contacts','umps'],['umpire contacts','umps'],['scorer contact','scorer'],['venue contact','venuec'],['food provided','food']];
+function parseInfo(txt){const o={forms:[],extra:[]};let cur=null;
+ for(let raw of txt.split(/\r?\n/)){const l=raw.trim();if(!l)continue;
+  if(/^kent cricket\s*-\s*match day information/i.test(l))continue;
+  if(/^specific arrangements/i.test(l)){cur=null;continue}
+  if(/^forms to be completed/i.test(l)){cur='forms';o.formsNote=l;continue}
+  const m=l.match(/^([A-Za-z ][A-Za-z ]+?)\s*:\s*(.*)$/);
+  const k=m&&KEYS.find(([n])=>m[1].trim().toLowerCase()===n);
+  if(k){cur=k[1];o[cur]=m[2].trim();continue}
+  if(cur==='forms'){const u=l.match(/(https?:\/\/\S+)/);o.forms.push({name:l.replace(/:?\s*https?:\/\/\S+/,'').trim(),url:u?u[1]:''});continue}
+  if(cur&&['kent','oppc','umps','scorer','venuec'].includes(cur)){o[cur]=(o[cur]?o[cur]+'\n':'')+l;continue}
+  o.extra.push(l)}
+ return o}
+function infoToFixture(o){const d=new Date((o.date||'').replace(/^[A-Za-z]+,\s*/,''));const date=isNaN(d)?today():d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+ const sq=(o.squad||'').split('-').map(x=>x.trim());const team='Kent '+[sq[2],sq[0]].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+ const home=/away/i.test(o.ha||'')?(o.opp||'Opposition'):team,away=/away/i.test(o.ha||'')?team:(o.opp||'Opposition');
+ const ov=parseInt(o.overs)||0;const cid=ov>=45?'ecb50':ov>=30?'ecb40':ov>=15&&ov<=20?'t20':'other';
+ const pc=((o.venue||'').match(/[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}/i)||[''])[0].toUpperCase();
+ const first=t=>(t||'').split('\n')[0].split(',')[0].trim();const ph=t=>((t||'').match(/0\d[\d ]{8,12}\d/)||[''])[0].replace(/\s/g,'');
+ const umps=(o.umps||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean);const me=(profile.name||'').toLowerCase();const cu=me?(umps.find(u=>!u.toLowerCase().includes(me.split(' ').pop()))||''):umps.slice(1).join(', ')||umps[0]||'';
+ return{comp:cid,date,time:o.start||comp(cid).st,home,away,venue:(o.venue||'').split(',')[0].trim(),pc,cu,cuP:'',sc:first(o.scorer),scP:ph(o.scorer),mm:first(o.kent),mmP:ph(o.kent),close:comp(cid).cl,lunch:'',tea:'',notes:'',info:o}}
+function pasteInfo(){dlg('<h2>Paste match-day information</h2><p class="mute">Paste the Kent Cricket match-day email. Jiminy adds or updates the fixture and builds your briefing document.</p><textarea id="piT" style="min-height:260px" placeholder="Kent Cricket - Match Day Information&#10;Squad: …"></textarea><div class="fx" style="margin-top:12px"><button type="button" id="piGo">Create briefing</button></div><p class="mute" id="piMsg"></p>');
+ $('piGo').onclick=()=>{const o=parseInfo($('piT').value);if(!o.date&&!o.venue){$('piMsg').textContent='Couldn\'t read that. It needs at least the Date and Venue lines.';return}
+  const nf=infoToFixture(o);let f=fixtures.find(x=>x.date===nf.date&&(x.home===nf.home||x.away===nf.away||x.home.includes((o.opp||'~'))||x.away.includes((o.opp||'~'))));
+  if(f){Object.assign(f,{info:o,time:nf.time,venue:nf.venue||f.venue,pc:nf.pc||f.pc,comp:nf.comp,cu:f.cu||nf.cu,sc:nf.sc||f.sc,scP:nf.scP||f.scP,mm:nf.mm||f.mm,mmP:nf.mmP||f.mmP})}else{f=Object.assign({id:uid()},nf);fixtures.push(f)}
+  save();closeDlg();render();openDoc(f)}}
+const bLogo='logo.png';
+function briefDoc(f){const p=comp(f.comp),o=f.info||{},d=new Date(fxDate(f)),E=esc;
+ const row=(k,v)=>v?'<dt>'+E(k)+'</dt><dd>'+v+'</dd>':'';const link=u=>'<a href="'+E(u)+'">'+E(u.replace(/^https?:\/\//,'').slice(0,48))+(u.length>56?'…':'')+'</a>';
+ const contact=t=>E(t).replace(/(0\d[\d ]{8,12}\d)/g,m=>'<a href="tel:'+m.replace(/\s/g,'')+'">'+m+'</a>').replace(/([\w.+-]+@[\w-]+\.[\w.]+)/g,m=>'<a href="mailto:'+m+'">'+m+'</a>').replace(/,\s*$/,'').replace(/\n/g,'<br>');
+ const lead=Math.round((fxDate(f)-now())/86400000);
+ let rules=[];if(p.ov){rules.push(p.ov+' overs a side; '+p.int+'-minute interval.');
+  rules.push(p.meth==='lost'?(p.free?'First '+p.free+' minutes lost'+(p.scope==='delay'?' (delayed start)':'')+' are free; then 1 over a side per '+(2*p.rate)+' minutes.':'1 over a side per '+(2*p.rate)+' minutes lost.'):'Overs recalculated at 16 per hour of time remaining'+(p.xtra?', up to 1 hour extra time if the start is early enough':'')+'.');
+  if(p.min)rules.push('Minimum '+p.min+' overs a side for a result.');rules.push(p.inplay==='dls'?'Revised targets by DLS (scorers to supply the par score).':p.inplay==='none'?'No reduction once the match starts; final hour applies.':'Overs reduced during play if time is lost.');
+  rules.push(p.bowl==='kcl3'?'Bowler limits: KCL Tiers 3–5 table.':'Maximum '+Math.floor(p.ov/5)+' overs per bowler (one-fifth when reduced).');const pt=ppText(p.ov,p.pp);if(pt)rules.push('Fielding restrictions: '+pt+'.');if(p.cut)rules.push('Over rate: first ball of over '+p.ov+' within '+Math.floor(p.cut/60)+' h '+(p.cut%60)+' min.')}
+ if(p.chk)rules.push('Check: '+p.chk+'.');
+ return '<div class="bd"><div class="hd"><img src="'+bLogo+'" alt="Jiminy, the umpire\'s assistant"><span>MATCH DAY BRIEFING</span></div>'+
+ '<div class="lg"><img src="img/kent-cricket.png" alt="Kent Cricket"><div>Kent Association of<br>Cricket Officials</div><img src="img/aco.png" alt="ECB Association of Cricket Officials"></div>'+
+ '<div class="sc"><h1>'+E(f.home)+' v '+E(f.away)+'</h1><div class="sub">'+E(o.mtype||p.n)+(o.squad?' · '+E(o.squad):'')+'</div><div class="sub">'+d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(o.ha?' · '+E(o.ha):'')+'</div></div>'+
+ '<div class="ban"><div><small>VENUE OPENS</small><b>'+E(o.open||'—')+'</b></div><div><small>START</small><b>'+E(f.time)+'</b></div><div><small>FORMAT</small><b>'+E(o.overs||(p.ov?p.ov+' overs':'Timed'))+'</b></div></div>'+
+ '<div class="sc"><h2>Venue</h2><dl>'+row('Ground',E(o.venue||f.venue))+row('Directions','<a href="https://maps.apple.com/?q='+encodeURIComponent(o.venue||f.venue+' '+(f.pc||''))+'">Apple Maps</a> · <a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.venue||f.venue+' '+(f.pc||''))+'">Google Maps</a>')+row('Food provided',E(o.food||''))+'</dl></div>'+
+ '<div class="sc"><h2>Playing conditions</h2><ul>'+rules.map(r=>'<li>'+E(r)+'</li>').join('')+'</ul>'+(o.regs?'<p class="sub" style="margin:6px 0 0">Regulations: '+link(o.regs)+'</p>':'')+'</div>'+
+ '<div class="sc"><h2>Equipment and ground</h2><dl>'+row('Kit',E(o.kit||''))+row('Ball',E(o.ball||''))+row('Sightscreens',E(o.screens||'')||'<span style="color:#c41e1e">Not stated – check on arrival</span>')+row('Pitch length',E(o.pitch||''))+row('Fielding circle',E(o.circle||''))+row('Boundary',E(o.boundary||''))+'</dl></div>'+
+ '<div class="sc"><h2>Contacts</h2><dl>'+row('Kent',contact(o.kent||((f.mm||'')+(f.mmP?', '+f.mmP:''))))+row('Opposition',contact(o.oppc||''))+row('Umpires',contact(o.umps||[profile.name,f.cu].filter(Boolean).join(', ')))+row('Scorer',contact(o.scorer||f.sc||''))+row('Venue',contact(o.venuec||''))+'</dl></div>'+
+ (o.forms&&o.forms.length?'<div class="sc"><h2>Forms (completed by Kent staff)</h2><ul>'+o.forms.map(x=>'<li>'+E(x.name)+(x.url?' – '+link(x.url):'')+'</li>').join('')+'</ul></div>':'')+
+ '<div class="sc"><div class="chk"><b>Before the match</b><ul><li>Confirm attendance with the Kent contact and your colleague.</li><li>Check the weather the day before and on the morning.</li><li>Brief the captains on the playing conditions at the toss.</li></ul></div></div>'+
+ '<div class="ft"><img src="icon-192.png" alt=""><div><b>Powered by Jiminy</b><small>The umpire\'s assistant · briefing generated '+new Date().toLocaleDateString('en-GB')+(lead>0?' · '+lead+' days to go':'')+'</small></div></div></div>'}
+let docF=null;
+function openDoc(f){docF=f;$('docBody').innerHTML=briefDoc(f);$('doc').hidden=false;document.body.style.overflow='hidden'}
+$('docX').onclick=()=>{$('doc').hidden=true;document.body.style.overflow=''};
+$('docPrint').onclick=()=>{try{window.print()}catch(e){showBanner('Printing isn\'t available here: use Share.')}};
+function briefPlain(f){return $('docBody').innerText.replace(/\n{3,}/g,'\n\n')}
+$('docShare').onclick=async()=>{const t=briefPlain(docF);try{await navigator.share({title:'Match day briefing: '+docF.home+' v '+docF.away,text:t})}catch(e){if(e&&e.name!=='AbortError'){try{await navigator.clipboard.writeText(t);showBanner('Briefing copied – paste it into an email or message.')}catch(x){showBanner('Sharing isn\'t available here: use Save as PDF.')}}}};
+$('pasteInfo').onclick=pasteInfo;
+
 /* ---------- routing & render ---------- */
 const VIEWS=['appts','play','clock','law','alerts','report'];
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:(M&&M.state!=='done'?'clock':'appts');VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));render()}
 function render(){pill();const v=(location.hash.slice(1))||((M&&M.state!=='done')?'clock':'appts');
  if(v==='appts')renderAppts();if(v==='clock')renderClock();if(v==='play')renderPlay();if(v==='law')renderLaw();if(v==='alerts')renderAlerts();if(v==='report')renderReport()}
 addEventListener('hashchange',route);
-document.addEventListener('click',e=>{const t=e.target.closest('[data-start],[data-ics],[data-edit],[data-brief]');if(!t)return;const f=fixtures.find(x=>x.id===(t.dataset.start||t.dataset.ics||t.dataset.edit||t.dataset.brief));if(!f)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-start],[data-ics],[data-edit],[data-brief],[data-doc]');if(!t)return;const f=fixtures.find(x=>x.id===(t.dataset.start||t.dataset.ics||t.dataset.edit||t.dataset.brief||t.dataset.doc));if(!f)return;
  if(t.dataset.start){const go=()=>newMatch({comp:f.comp,date:f.date,time:f.time,close:f.close,lunch:f.lunch,tea:f.tea,home:f.home,away:f.away,venue:f.venue,fx:f.id});M&&M.state!=='done'?conf('Replace the current match?',go):go()}
- else if(t.dataset.ics)ics(f);else if(t.dataset.brief)briefing(f);else fxForm(f)});
+ else if(t.dataset.ics)ics(f);else if(t.dataset.brief)briefing(f);else if(t.dataset.doc)openDoc(f);else fxForm(f)});
 $('addFx').onclick=()=>fxForm();$('quickMatch').onclick=quick;
 // live ticker
 setInterval(()=>{pill();checkAlerts();const tm=$('tmr');if(tm&&M){const s=ongoing();if(s)tm.textContent=dur(stopMin(s));else if(M.state==='pre'){const d=(now()-M.sched)/MS;if(d>0)tm.textContent=dur(d)}}},1000);
