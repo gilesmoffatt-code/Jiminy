@@ -604,7 +604,7 @@ function briefing(f){const txt=briefText(f);
 /* ---------- import appointments ---------- */
 function guessComp(h,a){const t=(h+' '+a).toLowerCase();
  if(/t\/?20/.test(t))return 't20';
- if(/girls u\/?1[45]|girls u\/?16|girls u\/?13/.test(t))return 'ecb40';
+ if(/50\+|over 50|seniors/.test(t))return 'seniors';if(/girls u\/?1[45]|girls u\/?16|girls u\/?13/.test(t))return 'ecb40';
  if(/(boys|girls) u\/?1[5-8]/.test(t))return 'ecb50';
  if(/ladies|women/.test(t)&&!/uni/.test(t))return 'kwpl';
  if(/uni|school|1st xi|xi\b/.test(t))return 'other';
@@ -618,12 +618,12 @@ function parseContacts(lines){const c={};const add=(k,re)=>{const l=lines.find(x
  if(c.stl)c.stl.n=c.stl.n.replace(/St Lawrence and HC Ladies/i,'').trim();if(c.siss)c.siss.n=c.siss.n.replace(/Sissinghurst CC/i,'').trim();if(c.ksca)c.ksca.n=c.ksca.n.replace(/KSCA/i,'').trim();if(c.lloyds)c.lloyds.n=c.lloyds.n.replace(/Lloyds CC/i,'').trim();if(c.dragons)c.dragons.n=c.dragons.n.replace(/The Dragons/i,'').trim();
  if(c.boys)c.boys.n=c.boys.n.replace(/Kent CAG\s*Men and Boys/i,'').trim();if(c.girls)c.girls.n=c.girls.n.replace(/Kent CAG\s*Ladies and Girls/i,'').trim();return c}
 function rowsToFixtures(rows,contacts){const head=rows[0].map(x=>x.trim().toLowerCase());const ix=k=>head.findIndex(h=>h.startsWith(k));
- const iD=ix('date'),iT=ix('time'),iV=ix('venue'),iH=ix('home'),iA=ix('away'),iC=ix('colleague');const out=[];
+ const iD=ix('date'),iT=ix('time'),iV=ix('venue'),iH=ix('home'),iA=ix('away'),iC=ix('colleague'),iN=ix('note');const out=[];
  for(const r of rows.slice(1)){const ds=(r[iD]||'').trim();const m=ds.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(!m)continue;
   const y=m[3].length===2?'20'+m[3]:m[3],date=y+'-'+pad(+m[2])+'-'+pad(+m[1]);const tr=(r[iT]||'').replace(/\D/g,'');const time=tr.length>=3?pad(+tr.slice(0,-2))+':'+tr.slice(-2):'12:00';
   const home=(r[iH]||'').trim(),away=(r[iA]||'').trim(),col=(r[iC]||'').split(/\n| \/ /).map(x=>x.trim()).filter(Boolean);
   const cu=col.find(x=>!/^£/.test(x))||'',fee=col.find(x=>/^£/.test(x))||'';const ct=contactFor(home,contacts)||contactFor(away,contacts);const cid=guessComp(home,away);
-  out.push({id:uid(),comp:cid,date,time,home,away,venue:(r[iV]||'').trim(),pc:'',cu,cuP:'',sc:'',scP:'',mm:ct?ct.n:'',mmP:ct?ct.p:'',close:comp(cid).cl,lunch:'',tea:'',notes:(fee?'Fee '+fee+' · ':'')+'competition guessed – check'})}
+  out.push({id:uid(),comp:cid,date,time,home,away,venue:(r[iV]||'').trim(),pc:'',cu,cuP:'',sc:'',scP:'',mm:ct?ct.n:'',mmP:ct?ct.p:'',close:comp(cid).cl,lunch:'',tea:'',notes:(fee?'Fee '+fee+' · ':'')+(iN>=0&&r[iN]&&r[iN].trim()?r[iN].trim()+' · ':'')+'competition guessed – check'})}
  return out}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function importFile(file){const msg=$('impMsg');msg.textContent='Reading '+file.name+'…';
